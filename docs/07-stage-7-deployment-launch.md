@@ -326,3 +326,28 @@ integration tests passed against the restored copy.
 - Royal Mail Click & Drop
 
 Step G is written so you can verify each of these yourself in about 20 minutes once the accounts exist.
+
+
+## 10. Live deployment record (28 November 2026)
+
+Deployed to **https://wild-muse.vercel.app** on Vercel (Hobby: preview only, so upgrade to Pro before selling), with a
+Supabase database (free plan), Resend (test sender) and Stripe in **test mode**. The following was verified on the live site:
+
+| Check | Result |
+|---|---|
+| Production build: configuration check → migrations → starter data → build | ✔ |
+| Storefront, menus and policy pages load | ✔ |
+| Owner account created from `OWNER_EMAIL` after confirming the email | ✔ |
+| Stripe webhook connected with one click (test mode) | ✔ |
+| Product created and published from the admin | ✔ |
+| **Test purchase WM-10001 (£10 + £3.95 delivery) paid on Stripe Checkout → order marked PAID by the signed webhook** | ✔ |
+
+Found and fixed during deployment:
+- installs failed without a database URL
+- the build failed with an empty catalogue
+- the owner wasn't promoted when the email was confirmed
+- Resend click-tracking links broke (plain-text link and "Send it again" added)
+- the product form required "Materials" and kept old error messages
+
+Still to do before real customers: see section 8 (business details, legal review, own domain in Resend, Vercel Pro,
+live Stripe keys and the live webhook).
