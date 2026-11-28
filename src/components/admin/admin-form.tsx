@@ -37,6 +37,16 @@ export function AdminForm<T>({
       <form
         className={cn(className, pending && "pointer-events-none opacity-70")}
         aria-busy={pending}
+        // Clear a field's error as soon as it is edited, so old messages don't linger.
+        onInput={(e) => {
+          const name = (e.target as HTMLInputElement).name;
+          if (name && errors[name])
+            setErrors((prev) => {
+              const next = { ...prev };
+              delete next[name];
+              return next;
+            });
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           if (confirm && !window.confirm(confirm)) return;

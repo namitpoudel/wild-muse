@@ -37,7 +37,7 @@ const productSchema = z
     pricePence: zPence.refine((v) => v !== undefined && v > 0, "Enter a price"),
     compareAtPricePence: zPence,
     fibreComposition: z.string().trim().min(2, "Fibre composition is legally required for textiles (or 'Not applicable')").max(240),
-    materials: z.string().trim().min(2).max(240),
+    materials: z.string().trim().max(240).default(""),
     care: z.string().max(1000).default(""),
     countryOfOrigin: z.string().trim().min(2).max(60),
     commodityCode: zOptText(20),
@@ -95,7 +95,7 @@ const save = adminAction(
       pricePence: d.pricePence!,
       compareAtPricePence: d.compareAtPricePence ?? null,
       fibreComposition: d.fibreComposition,
-      materials: d.materials,
+      materials: d.materials || d.fibreComposition, // optional: falls back to the fibre composition
       care: d.care
         .split("\n")
         .map((l) => l.trim())
