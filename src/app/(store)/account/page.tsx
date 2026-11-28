@@ -4,6 +4,7 @@ import { Package } from "lucide-react";
 import { Suspense } from "react";
 import { AccountSkeleton } from "@/components/account/account-skeleton";
 import { OrderStatusBadge } from "@/components/account/order-status-badge";
+import { ResendVerification } from "@/components/account/resend-verification";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatPenceExact } from "@/lib/money";
@@ -30,6 +31,7 @@ async function Overview() {
       {!d.user.emailVerified && (
         <p className="rounded-[2px] border border-mustard/50 bg-mustard/10 px-4 py-3 text-sm">
           Please confirm your email address — we sent you a link when you registered.
+          <ResendVerification />
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-3">

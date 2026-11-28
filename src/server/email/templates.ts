@@ -17,7 +17,9 @@ export async function layout(opts: {
   const s = await getSettings();
   const paras = (opts.paragraphs ?? []).map((p) => `<p style="margin:0 0 14px;color:#6B5444;line-height:1.6">${esc(p)}</p>`).join("");
   const cta = opts.cta
-    ? `<p style="margin:24px 0"><a href="${esc(opts.cta.url)}" style="background:#A84A2A;color:#fff;padding:12px 22px;text-decoration:none;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px;border-radius:2px;display:inline-block">${esc(opts.cta.label)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${esc(opts.cta.url)}" style="background:#A84A2A;color:#fff;padding:12px 22px;text-decoration:none;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px;border-radius:2px;display:inline-block">${esc(opts.cta.label)}</a></p>` +
+      // Plain-text copy of the address (not a link tag, so email providers' click tracking can't rewrite it).
+      `<p style="margin:0 0 20px;color:#6B5444;font-size:12px;line-height:1.5">If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all;color:#3A2417">${esc(opts.cta.url)}</span></p>`
     : "";
   const html = `<!doctype html><html lang="en-GB"><body style="margin:0;background:#F5EDE0;font-family:Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">

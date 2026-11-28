@@ -6,6 +6,7 @@ import { ukAddressSchema } from "@/lib/validation";
 import { auth } from "@/server/auth/auth";
 import { assertUser } from "@/server/auth/session";
 import { db } from "@/server/db";
+import { rateLimit } from "@/server/security/rate-limit";
 import { fail, ok, zodFieldErrors, type ActionResult } from "./result";
 
 const addressInput = ukAddressSchema.extend({ id: z.string().max(40).optional(), isDefault: z.boolean().default(false) });
@@ -82,4 +83,20 @@ export async function deleteAccountAction(input: { password: string; confirm: st
     await tx.user.delete({ where: { id: user.id } }); // cascades: sessions, accounts, addresses, cart, wishlist
   });
   return ok(null, "Your account has been deleted.");
+}
+
+/** Send the email-confirmation link again (e.g. if the first email was lost or its link failed). */
+export async function resendVerificationAction(): Promise<ActionResult<null>> {
+  const user = await assertUser().catch(() => null);
+  if (!user) return fail("Please sign in again.");
+  if (user.emailVerified) return ok(null, "Your email is already confirmed.");
+  const rl = await rateLimit("verify-resend", { max: 3, windowSeconds: 600 });
+  if (!rl.ok) return fail("We've just sent one — please wait a few minutes before asking again.");
+  try {
+    await auth.api.sendVerificationEmail({ body: { email: user.email, callbackURL: "/account" }, headers: await headers() });
+    return ok(null, `Sent — check ${user.email} (and your spam folder).`);
+  } catch (e) {
+    console.error("[account] resend verification failed", e);
+    return fail("We couldn't send the email. Please try again shortly.");
+  }
 }
