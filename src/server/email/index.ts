@@ -30,7 +30,7 @@ export function getConsoleOutbox() {
 async function sendConsole(msg: EmailMessage): Promise<EmailResult> {
   outbox.push(msg);
   if (outbox.length > 50) outbox.shift();
-  console.info(`\n[email:console] To: ${msg.to}\nSubject: ${msg.subject}\n${msg.text}\n`);
+  console.info(`\n[email:console] To: ${msg.to}${msg.replyTo ? `\nReply-To: ${msg.replyTo}` : ""}\nSubject: ${msg.subject}\n${msg.text}\n`);
   return { ok: true, id: `console-${outbox.length}` };
 }
 
@@ -56,7 +56,22 @@ async function sendResend(msg: EmailMessage): Promise<EmailResult> {
   return { ok: true, id: data.id };
 }
 
+/**
+ * Replies to any shop email go to the shop's customer-service inbox (Admin → Store settings), unless the
+ * message sets its own reply-to (enquiries reply to the customer). Placeholder addresses are ignored.
+ */
+async function defaultReplyTo(): Promise<string | undefined> {
+  try {
+    const { getSettings } = await import("../settings");
+    const email = (await getSettings()).business.email;
+    return email && !/example\./i.test(email) ? email : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function sendEmail(msg: EmailMessage): Promise<EmailResult> {
+  if (!msg.replyTo) msg = { ...msg, replyTo: await defaultReplyTo() };
   const driver = process.env.EMAIL_DRIVER ?? (process.env.NODE_ENV === "production" ? "resend" : "console");
   try {
     const result = driver === "resend" ? await sendResend(msg) : await sendConsole(msg);
