@@ -341,6 +341,7 @@ Supabase database (free plan), Resend (test sender) and Stripe in **test mode**.
 | Stripe webhook connected with one click (test mode) | ✔ |
 | Product created and published from the admin | ✔ |
 | **Test purchase WM-10001 (£10 + £3.95 delivery) paid on Stripe Checkout → order marked PAID by the signed webhook** | ✔ |
+| **Full refund of WM-10001 from the admin through Stripe → refund webhook → order REFUNDED** | ✔ |
 
 Found and fixed during deployment:
 - installs failed without a database URL
