@@ -111,6 +111,7 @@ export async function uploadCollectionImageAction(fd: FormData) {
     const stored = await putObject(newKey("collections", img.ext), img.buffer, img.contentType, "public");
     await db.collection.update({ where: { id }, data: { imageUrl: stored.url } });
   } catch (e) {
+    if (!(e instanceof UploadError)) console.error("[upload] failed:", e);
     return fail(e instanceof UploadError ? e.message : "Upload failed.");
   }
   await audit(actor, "collection.image", { type: "Collection", id });

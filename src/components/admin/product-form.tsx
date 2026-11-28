@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteProductAction, editProductMediaAction, saveProductAction, uploadProductMediaAction } from "@/app/admin/products/actions";
 import { AdminForm, F, FArea, FieldError, FSelect, Submit } from "./admin-form";
+import { shrinkFormImages, UPLOAD_LIMIT_BYTES } from "@/lib/client/shrink-images";
 
 export interface ProductFormData {
   id?: string;
@@ -575,7 +576,19 @@ function MediaManager({ productId, images, colours }: { productId: string; image
           ))}
         </ul>
       )}
-      <AdminForm action={uploadProductMediaAction} resetOnSuccess className="flex flex-wrap items-end gap-3 border-t border-sand pt-4">
+      <AdminForm
+        action={async (raw: FormData) => {
+          const { fd, bytes } = await shrinkFormImages(raw);
+          if (bytes > UPLOAD_LIMIT_BYTES)
+            return {
+              ok: false as const,
+              error: "Too large to upload at once (4 MB limit). Upload fewer files at a time; videos must be under 4 MB.",
+            };
+          return uploadProductMediaAction(fd);
+        }}
+        resetOnSuccess
+        className="flex flex-wrap items-end gap-3 border-t border-sand pt-4"
+      >
         <input type="hidden" name="productId" value={productId} />
         <div>
           <label htmlFor="media-files" className="mb-1 block text-sm font-semibold">

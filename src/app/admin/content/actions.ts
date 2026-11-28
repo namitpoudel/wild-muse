@@ -156,6 +156,7 @@ export async function uploadHeroImageAction(fd: FormData) {
     const stored = await putObject(newKey("hero", img.ext), img.buffer, img.contentType, "public");
     await saveSetting("hero", { ...s.hero, [slot]: stored.url! });
   } catch (e) {
+    if (!(e instanceof UploadError)) console.error("[upload] failed:", e);
     return fail(e instanceof UploadError ? e.message : "Upload failed.");
   }
   await audit(actor, "settings.hero.image", { type: "SiteSetting", id: "hero" }, { summary: slot });

@@ -27,17 +27,40 @@ function supabase() {
   return { url: url.replace(/\/$/, ""), key, publicBucket: process.env.SUPABASE_PUBLIC_BUCKET ?? "media", privateBucket: process.env.SUPABASE_PRIVATE_BUCKET ?? "private" };
 }
 
+async function ensureBucket(s: { url: string; key: string }, bucket: string, isPublic: boolean) {
+  const res = await fetch(`${s.url}/storage/v1/bucket`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${s.key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ id: bucket, name: bucket, public: isPublic }),
+  });
+  if (!res.ok && res.status !== 409) {
+    const t = await res.text().catch(() => "");
+    if (!/already exists/i.test(t)) throw new Error(`Could not create storage bucket "${bucket}" (${res.status}): ${t.slice(0, 200)}`);
+  }
+  console.info(`[storage] created ${isPublic ? "public" : "private"} bucket "${bucket}"`);
+}
+
 export async function putObject(key: string, body: Buffer, contentType: string, visibility: Visibility): Promise<{ key: string; url: string | null }> {
   if (!/^[a-z0-9/_.-]+$/i.test(key) || key.includes("..")) throw new Error("Invalid storage key");
   if (driver() === "supabase") {
     const s = supabase();
     const bucket = visibility === "public" ? s.publicBucket : s.privateBucket;
-    const res = await fetch(`${s.url}/storage/v1/object/${bucket}/${key}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${s.key}`, "Content-Type": contentType, "x-upsert": "false", "cache-control": "31536000" },
-      body: new Uint8Array(body),
-    });
-    if (!res.ok) throw new Error(`Supabase upload failed (${res.status})`);
+    const upload = () =>
+      fetch(`${s.url}/storage/v1/object/${bucket}/${key}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${s.key}`, "Content-Type": contentType, "x-upsert": "false", "cache-control": "31536000" },
+        body: new Uint8Array(body),
+      });
+    let res = await upload();
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      // A new Supabase project has no buckets yet: create it (public for product photos) and retry once.
+      if (/bucket not found/i.test(detail)) {
+        await ensureBucket(s, bucket, visibility === "public");
+        res = await upload();
+      }
+      if (!res.ok) throw new Error(`Supabase upload failed (${res.status}): ${(await res.text().catch(() => detail)).slice(0, 200)}`);
+    }
     return { key, url: visibility === "public" ? `${s.url}/storage/v1/object/public/${bucket}/${key}` : null };
   }
   const file = path.join(LOCAL_ROOT, visibility, key);

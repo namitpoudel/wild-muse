@@ -283,6 +283,7 @@ export async function uploadProductMediaAction(fd: FormData): Promise<ActionResu
       });
     }
   } catch (e) {
+    if (!(e instanceof UploadError)) console.error("[upload] failed:", e);
     return fail(e instanceof UploadError ? e.message : "Upload failed. Nothing was saved.");
   }
   await audit(actor, "product.media.upload", { type: "Product", id: product.id }, { summary: `${files.length} file(s)` });

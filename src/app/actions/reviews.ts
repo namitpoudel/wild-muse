@@ -46,6 +46,7 @@ export async function submitReviewAction(formData: FormData): Promise<ActionResu
       uploads.push({ url: stored.url! });
     }
   } catch (e) {
+    if (!(e instanceof UploadError)) console.error("[upload] failed:", e);
     return fail(e instanceof UploadError ? e.message : "We couldn't upload your photo.");
   }
 

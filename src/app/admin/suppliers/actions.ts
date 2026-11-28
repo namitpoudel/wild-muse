@@ -77,6 +77,7 @@ export async function uploadArtisanPhotoAction(fd: FormData) {
     const stored = await putObject(newKey("artisans", img.ext), img.buffer, img.contentType, "public");
     await db.artisan.update({ where: { id: String(fd.get("id")) }, data: { photoUrl: stored.url } });
   } catch (e) {
+    if (!(e instanceof UploadError)) console.error("[upload] failed:", e);
     return fail(e instanceof UploadError ? e.message : "Upload failed.");
   }
   await audit(actor, "artisan.photo", { type: "Artisan", id: String(fd.get("id")) });
@@ -103,6 +104,7 @@ export async function uploadDocumentAction(fd: FormData) {
     });
     await audit(actor, "document.upload", { type: "SupplierDocument", id: row.id }, { summary: `${kind}: ${row.fileName}` });
   } catch (e) {
+    if (!(e instanceof UploadError)) console.error("[upload] failed:", e);
     return fail(e instanceof UploadError ? e.message : "Upload failed.");
   }
   return ok(null, "Document uploaded");
